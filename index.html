@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Restaurant Builder</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/brython@3.12.3/brython.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #222;
+        }
+        canvas {
+            display: block;
+            margin: auto;
+        }
+    </style>
+</head>
+
+<body onload="brython()">
+
+<script type="text/python">
+from browser import document, html
+import math
+
+canvas = html.CANVAS(width=900, height=520)
+document <= canvas
+ctx = canvas.getContext("2d")
+
+cam_x = 0
+cam_y = 0
+zoom = 1.0
+
+dragging = False
+last_mouse = None
+
+selected_tool = "wall"
+drawing_wall = False
+start_point = None
+
+walls = []
+objects = []
+
+CELL = 60
+
+menu_open = False
+pressed_button = None
+ui_buttons = []
+
+mouse_world = (0, 0)
+preview_pos = None
+
+def world_to_screen(x,y):
+    return (x-cam_x)*zoom, (y-cam_y)*zoom
+
+def screen_to_world(x,y):
+    return x/zoom+cam_x, y/zoom+cam_y
+
+def snap_world(wx, wy):
+    return round(wx / CELL) * CELL, round(wy / CELL) * CELL
+
+def point_line_distance(px, py, x1, y1, x2, y2):
+    dx = x2 - x1
+    dy = y2 - y1
+
+    if dx == 0 and dy == 0:
+        return math.hypot(px - x1, py - y1)
+
+    t = ((px - x1)*dx + (py - y1)*dy) / (dx*dx + dy*dy)
+    t = max(0, min(1, t))
+
+    proj_x = x1 + t * dx
+    proj_y = y1 + t * dy
+
+    return math.hypot(px - proj_x, py - proj_y)
+
+def clear():
+    ctx.fillStyle="#f5f6f8"
+    ctx.fillRect(0,0,900,520)
+
+def text(t,x,y,s=14,c="black"):
+    ctx.fillStyle=c
+    ctx.font=f"{s}px Arial"
+    ctx.fillText(t,x,y)
+
+def btn(x,y,w,h,label,name=None):
+    global ui_buttons, selected_tool, pressed_button
+
+    offset = 3 if pressed_button==name else 0
+    selected = selected_tool == name
+
+    ctx.fillStyle="#b0b0b0"
+    ctx.fillRect(x,y+offset,w,h)
+
+    ctx.fillStyle="#d0f0ff" if selected else "#fff"
+    ctx.fillRect(x,y+offset,w,h)
+
+    ctx.strokeStyle="#000"
+    ctx.strokeRect(x,y+offset,w,h)
+
+    ctx.fillStyle="#000"
+    ctx.font="14px Arial"
+    ctx.fillText(label,x+10,y+18+offset)
+
+    ui_buttons.append((x,y+offset,x+w,y+h+offset,name))
+
+tools_btn=(10,5,90,35)
+wall_btn=(10,45,140,35)
+furniture_btn=(10,85,140,35)
+kitchen_btn=(10,125,140,35)
+door_btn=(10,165,140,35)
+window_btn=(10,205,140,35)
+clear_btn=(10,245,140,35)
+delete_btn=(10,285,140,35)
+
+def draw_grid():
+    ctx.strokeStyle="#e0e0e0"
+    for i in range(-50,50):
+        x=i*CELL
+        sx,_=world_to_screen(x,0)
+        ctx.beginPath()
+        ctx.moveTo(sx,0)
+        ctx.lineTo(sx,520)
+        ctx.stroke()
+    for j in range(-50,50):
+        y=j*CELL
+        _,sy=world_to_screen(0,y)
+        ctx.beginPath()
+        ctx.moveTo(0,sy)
+        ctx.lineTo(900,sy)
+        ctx.stroke()
+
+def draw():
+    global ui_buttons
+    ui_buttons=[]
+    clear()
+    draw_grid()
+    text("Restaurant Builder",360,25)
+
+def click(e):
+    pass
+
+canvas.bind("click",click)
+</script>
+
+</body>
+</html>
